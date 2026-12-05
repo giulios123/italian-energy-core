@@ -1,5 +1,17 @@
 # Active context
 
+## Perimetro della revisione normativa per canale — 2026-12-05
+
+- La beta con Core 0.13.14 mostrava 127 richieste aperte. La scansione
+  dell’indice generale ARERA era incompleta, mentre Gazzetta e Normattiva
+  risultavano complete. Il controllo globale disattivava il filtro fiscale.
+- La policy 1.1.0 applica i requisiti di completezza per singola regola.
+  I riferimenti Normattiva al TUA, al DPR IVA e ai relativi atti modificanti
+  restano in perimetro anche quando provengono da osservazioni conservate.
+- La copertura rimane incompleta in presenza di una scansione incompleta.
+  Il filtro è implementato localmente e richiede una nuova release e
+  l’adozione Platform per essere applicato in beta.
+
 ## Core 0.13.14 pubblicato — 2026-11-23
 
 - Tag `v0.13.14` sul commit `e91e50a3a19bc9a110db75fa6c15b218924eb36f`.

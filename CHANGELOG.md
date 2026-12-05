@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.13.15] - 2026-12-05
+
+- Il filtro degli atti per la revisione normativa usa la completezza dei
+  registri richiesti da ciascuna regola. Una scansione incompleta di ARERA
+  conserva il blocco di copertura e lascia applicare il filtro agli atti
+  di Gazzetta e Normattiva quando le relative scansioni sono complete.
+- I collegamenti ufficiali agli atti che modificano il TUA o il DPR IVA
+  restano validi anche quando la relativa osservazione di Normattiva è
+  conservata da una scansione precedente.
+
 ## [0.13.14] - 2026-11-23
 
 - Il filtro territoriale delle offerte XML del Mercato Libero usa i codici

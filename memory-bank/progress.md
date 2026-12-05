@@ -1,5 +1,15 @@
 # Progress
 
+## Filtro della coda normativa per canale — 2026-12-05
+
+- Spec 014 aggiornata e regressioni per completezza indipendente degli indici,
+  indice tariffario vuoto e collegamenti Gazzetta da finding Normattiva
+  conservati tra due scansioni.
+- La policy di perimetro 1.1.0 conserva tutti gli snapshot e i record di
+  origine. Un canale incompleto conserva il suo motivo di blocco e non
+  impedisce l’applicazione delle regole sugli altri canali completi.
+- Correzione locale, con release e deployment ancora da effettuare.
+
 ## Core 0.13.14 pubblicato — 2026-11-23
 
 - Commit `e91e50a3a19bc9a110db75fa6c15b218924eb36f`, tag `v0.13.14`.

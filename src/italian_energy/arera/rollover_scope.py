@@ -17,7 +17,7 @@ from italian_energy.arera.discovery import (
     RegulatoryRegistryChannel,
 )
 
-_SCOPE_RULE_VERSION = "1.0.0"
+_SCOPE_RULE_VERSION = "1.1.0"
 _WATCHED_NORMATTIVA_DOCUMENT_IDS = frozenset({"072U0633", "095G0523"})
 
 
@@ -78,19 +78,17 @@ def scope_domestic_projection_discovery(
 ) -> RegulatoryDiscoveryReport:
     """Scope broad registry findings to sources used by DomesticProjectionAnchor.
 
-    This policy changes only review findings for the broad ARERA acts,
-    Normattiva updates, and Gazzetta archive channels. The exact source indexes
-    must be complete first. ADM, direct ARERA tariff records, and updates to
-    the watched legal acts always retain their original classification.
+    Each rule requires complete scans of the channels it depends on. An
+    incomplete scan still blocks coverage. ADM, direct ARERA tariff records,
+    and updates to the watched legal acts retain their original classification.
     """
 
-    if not discovery.scans_complete:
-        return discovery
-
     current_snapshots = _snapshot_by_channel(discovery.snapshots)
-    old_snapshots = _snapshot_by_channel(previous_snapshots)
+    old_snapshots = _snapshot_by_channel(
+        tuple(snapshot for snapshot in previous_snapshots if snapshot.complete)
+    )
     current_records = _record_map(discovery.snapshots)
-    old_records = _record_map(previous_snapshots)
+    old_records = _record_map(tuple(old_snapshots.values()))
 
     tariff_snapshot = current_snapshots[RegulatoryRegistryChannel.ARERA_TARIFFS]
     normattiva_snapshot = current_snapshots[RegulatoryRegistryChannel.NORMATTIVA_UPDATES]
@@ -109,31 +107,47 @@ def scope_domestic_projection_discovery(
             tariff_act_ids.add(finding.act_id)
             if finding.source_record is not None:
                 tariff_act_ids.add(finding.source_record.document_id)
-    if not tariff_act_ids:
-        # A structurally complete but empty tariff index is not evidence that
-        # the broad ARERA acts index has no impact on this anchor.
-        return discovery
+    # A complete but empty index alone provides no scope evidence for ARERA acts.
+    arera_scope_known = tariff_snapshot.complete and bool(tariff_act_ids)
 
     prior_normattiva_records = (
         () if old_normattiva_snapshot is None else old_normattiva_snapshot.records
     )
+    normattiva_findings = normattiva_snapshot.findings
+    if old_normattiva_snapshot is not None:
+        normattiva_findings += old_normattiva_snapshot.findings
+    carried_normattiva_records = tuple(
+        finding.source_record
+        for finding in normattiva_findings
+        if finding.source_record is not None
+    )
     watched_source_records = tuple(
         record
-        for record in (*normattiva_snapshot.records, *prior_normattiva_records)
+        for record in (
+            *normattiva_snapshot.records,
+            *prior_normattiva_records,
+            *carried_normattiva_records,
+        )
         if record.document_id in _WATCHED_NORMATTIVA_DOCUMENT_IDS
     )
     linked_gazzetta_act_ids = {
         act_id for record in watched_source_records for act_id in record.latest_amending_act_ids
     }
 
-    def is_in_scope(record: OfficialRegistryRecord) -> bool:
+    def is_out_of_scope(record: OfficialRegistryRecord) -> bool:
+        if not current_snapshots[record.channel].complete:
+            return False
         if record.channel == RegulatoryRegistryChannel.ARERA_ACTS:
-            return record.act_id in tariff_act_ids or record.document_id in tariff_act_ids
+            return (
+                arera_scope_known
+                and record.act_id not in tariff_act_ids
+                and record.document_id not in tariff_act_ids
+            )
         if record.channel == RegulatoryRegistryChannel.NORMATTIVA_UPDATES:
-            return record.document_id in _WATCHED_NORMATTIVA_DOCUMENT_IDS
+            return record.document_id not in _WATCHED_NORMATTIVA_DOCUMENT_IDS
         if record.channel == RegulatoryRegistryChannel.GAZZETTA_SERIE_GENERALE:
-            return record.act_id in linked_gazzetta_act_ids
-        return True
+            return normattiva_snapshot.complete and record.act_id not in linked_gazzetta_act_ids
+        return False
 
     record_by_key = {**old_records, **current_records}
 
@@ -141,7 +155,7 @@ def scope_domestic_projection_discovery(
         if finding.disposition != DiscoveryActDisposition.REVIEW_REQUIRED:
             return finding
         record = finding.source_record or current_records.get((finding.channel, finding.act_id))
-        if record is None or is_in_scope(record):
+        if record is None or not is_out_of_scope(record):
             return finding
         return _out_of_scope_finding(record)
 
@@ -159,15 +173,8 @@ def scope_domestic_projection_discovery(
 
     scoped_changes: list[DiscoveryRecordChange] = []
     for change in discovery.changes:
-        if change.channel not in {
-            RegulatoryRegistryChannel.ARERA_ACTS,
-            RegulatoryRegistryChannel.GAZZETTA_SERIE_GENERALE,
-            RegulatoryRegistryChannel.NORMATTIVA_UPDATES,
-        }:
-            scoped_changes.append(change)
-            continue
         record = record_by_key.get((change.channel, change.act_id))
-        if record is None or is_in_scope(record):
+        if record is None or not is_out_of_scope(record):
             scoped_changes.append(change)
 
     return discovery.model_copy(

@@ -188,14 +188,95 @@ def test_scope_links_only_complete_primary_source_relationships() -> None:
     )
 
 
-def test_incomplete_scan_never_allows_scope_based_exclusion() -> None:
+def test_incomplete_normattiva_keeps_legal_and_gazzetta_findings_for_review() -> None:
     report = _report(incomplete_channel=RegulatoryRegistryChannel.NORMATTIVA_UPDATES)
 
     scoped = scope_domestic_projection_discovery(report)
 
     assert not scoped.scans_complete
-    assert all(
-        item.disposition == DiscoveryActDisposition.REVIEW_REQUIRED for item in scoped.findings
+    assert (
+        _finding(scoped, RegulatoryRegistryChannel.NORMATTIVA_UPDATES, "22G00154").disposition
+        == DiscoveryActDisposition.REVIEW_REQUIRED
+    )
+    assert (
+        _finding(scoped, RegulatoryRegistryChannel.GAZZETTA_SERIE_GENERALE, "26G00190").disposition
+        == DiscoveryActDisposition.REVIEW_REQUIRED
+    )
+    assert (
+        _finding(scoped, RegulatoryRegistryChannel.ARERA_ACTS, "338/2026/R/eel").disposition
+        == DiscoveryActDisposition.IRRELEVANT_BY_VERSIONED_RULE
+    )
+
+
+def test_incomplete_arera_does_not_send_unrelated_legal_records_to_review() -> None:
+    report = _report(incomplete_channel=RegulatoryRegistryChannel.ARERA_ACTS)
+    scoped = scope_domestic_projection_discovery(report)
+
+    assert not scoped.scans_complete
+    broken = next(
+        snapshot
+        for snapshot in report.snapshots
+        if snapshot.channel == RegulatoryRegistryChannel.ARERA_ACTS
+    )
+    assert broken in scoped.snapshots
+    assert broken.next_cursor is None
+    assert {
+        (item.channel, item.act_id)
+        for item in scoped.findings
+        if item.disposition == DiscoveryActDisposition.REVIEW_REQUIRED
+    } == {
+        (RegulatoryRegistryChannel.ARERA_ACTS, "343/2026/R/com"),
+        (RegulatoryRegistryChannel.ARERA_ACTS, "338/2026/R/eel"),
+        (RegulatoryRegistryChannel.ARERA_TARIFFS, "343/2026/R/com"),
+        (RegulatoryRegistryChannel.ADM_EXCISE, "adm-new-sheet"),
+        (RegulatoryRegistryChannel.NORMATTIVA_UPDATES, "095G0523"),
+        (RegulatoryRegistryChannel.GAZZETTA_SERIE_GENERALE, "26G00184"),
+    }
+
+
+def test_incomplete_tariff_index_keeps_arera_acts_even_with_a_previous_complete_index() -> None:
+    report = _report(incomplete_channel=RegulatoryRegistryChannel.ARERA_TARIFFS)
+    scoped = scope_domestic_projection_discovery(report, previous_snapshots=_report().snapshots)
+
+    assert (
+        _finding(scoped, RegulatoryRegistryChannel.ARERA_ACTS, "338/2026/R/eel").disposition
+        == DiscoveryActDisposition.REVIEW_REQUIRED
+    )
+
+
+def test_incomplete_gazzetta_does_not_prevent_normattiva_scope() -> None:
+    report = _report(incomplete_channel=RegulatoryRegistryChannel.GAZZETTA_SERIE_GENERALE)
+    scoped = scope_domestic_projection_discovery(report)
+
+    assert (
+        _finding(scoped, RegulatoryRegistryChannel.GAZZETTA_SERIE_GENERALE, "26G00190").disposition
+        == DiscoveryActDisposition.REVIEW_REQUIRED
+    )
+    assert (
+        _finding(scoped, RegulatoryRegistryChannel.NORMATTIVA_UPDATES, "22G00154").disposition
+        == DiscoveryActDisposition.IRRELEVANT_BY_VERSIONED_RULE
+    )
+
+
+def test_watched_normattiva_finding_outside_search_window_keeps_its_gazzetta_link() -> None:
+    report = _report()
+    watched = _finding(report, RegulatoryRegistryChannel.NORMATTIVA_UPDATES, "095G0523")
+    snapshots = tuple(
+        snapshot.model_copy(
+            update={
+                "records": tuple(r for r in snapshot.records if r.act_id != watched.act_id),
+                "findings": (watched,),
+            }
+        )
+        if snapshot.channel == watched.channel
+        else snapshot
+        for snapshot in report.snapshots
+    )
+    scoped = scope_domestic_projection_discovery(report.model_copy(update={"snapshots": snapshots}))
+
+    assert (
+        _finding(scoped, RegulatoryRegistryChannel.GAZZETTA_SERIE_GENERALE, "26G00184").disposition
+        == DiscoveryActDisposition.REVIEW_REQUIRED
     )
 
 
@@ -312,7 +393,14 @@ def test_empty_complete_tariff_index_does_not_exclude_general_arera_records() ->
 
     scoped = scope_domestic_projection_discovery(discovery)
 
-    assert scoped is discovery
+    assert (
+        _finding(scoped, RegulatoryRegistryChannel.ARERA_ACTS, "338/2026/R/eel").disposition
+        == DiscoveryActDisposition.REVIEW_REQUIRED
+    )
+    assert (
+        _finding(scoped, RegulatoryRegistryChannel.GAZZETTA_SERIE_GENERALE, "26G00190").disposition
+        == DiscoveryActDisposition.IRRELEVANT_BY_VERSIONED_RULE
+    )
 
 
 def test_scope_preserves_preclassified_findings() -> None:

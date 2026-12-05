@@ -1248,8 +1248,14 @@ aggiornamenti del TUA e del DPR 633/1972, più gli atti ufficiali che li
 modificano, entrano nel grafo Q4. La verifica usa il testo ufficiale delimitato
 e la data di applicabilità, non il solo identificatore, titolo o digest.
 
-Queste esclusioni di ambito si applicano solo dopo scansioni complete di tutti
-i canali coinvolti e sono decisioni machine-readable con regola e versione.
+Le esclusioni di ambito richiedono scansioni complete dei canali da cui dipende
+la singola regola. Gli atti ARERA richiedono entrambi gli indici ARERA completi
+e almeno un riferimento tariffario riscontrato. Per gli aggiornamenti di
+Normattiva basta la scansione completa di quel registro. Per la Gazzetta
+servono sia la scansione della Gazzetta sia quella di Normattiva. I collegamenti
+agli atti modificanti tengono conto anche delle osservazioni Normattiva
+sorvegliate conservate nei finding fuori dalla finestra del nuovo scan.
+Le esclusioni sono decisioni machine-readable con regola e versione (1.1.0).
 Una scansione incompleta, una modifica non classificata, un nuovo collegamento
 verso una disposizione sorvegliata o un testo non interpretabile restano
 bloccanti. Gli snapshot e i record fuori ambito restano conservati come
