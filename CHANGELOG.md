@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.16] - 2026-12-05
+
+- L’indice generale ARERA richiede fino a 1.000 voci per pagina per
+  acquisire l’elenco annuale in una risposta quando possibile.
+- Una risposta unica è accettata se il numero di identificativi distinti
+  coincide con il totale dichiarato per l’anno. Restano attivi i controlli
+  di completezza sulle risposte con più pagine.
+
 ## [0.13.15] - 2026-12-05
 
 - Il filtro degli atti per la revisione normativa usa la completezza dei

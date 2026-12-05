@@ -1,5 +1,12 @@
 # Progress
 
+## Acquisizione annuale ARERA — 2026-12-05
+
+- Spec 014 §29 aggiornata con la richiesta `numelements=1000` e la
+  validazione degli identificativi e del totale annunciato per anno.
+- Regressioni per richiesta unica, totale incoerente e gestione di più
+  pagine, incluse voci duplicate e righe inattese.
+
 ## Filtro della coda normativa per canale — 2026-12-05
 
 - Spec 014 aggiornata e regressioni per completezza indipendente degli indici,
@@ -8,7 +15,8 @@
 - La policy di perimetro 1.1.0 conserva tutti gli snapshot e i record di
   origine. Un canale incompleto conserva il suo motivo di blocco e non
   impedisce l’applicazione delle regole sugli altri canali completi.
-- Correzione locale, con release e deployment ancora da effettuare.
+- Core 0.13.15 pubblicato e distribuito in beta. La scansione ha
+  portato le richieste aperte da 127 a zero.
 
 ## Core 0.13.14 pubblicato — 2026-11-23
 

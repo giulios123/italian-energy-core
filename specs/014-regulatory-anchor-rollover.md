@@ -1375,3 +1375,19 @@ snapshot 2026-10-23 `1c5146b5-0b02-41d9-b7b4-3adfbc521131`, verified,
 confronti abilitati e motivi vuoti. GET preflight Torino ready con 265 offerte
 ammissibili; avviso UI assente. Runtime locale con mount sorgente, distinto
 dalla wheel pubblicata. Nessun nuovo confronto, commit, push o release.
+
+## 29. Acquisizione annuale dell’indice generale ARERA — 2026-12-05
+
+L’indice annuale 2026 ha ripetuto l’atto `6-26dicu` nelle pagine 10 e 11
+con la dimensione predefinita di 10 atti. Il Core interrompe la scansione
+quando trova un identificativo duplicato tra pagine.
+
+L’adapter 1.3.0 richiede fino a 1.000 voci per pagina con `numelements=1000`.
+Se ARERA consegna tutte le voci in una sola pagina, l’adapter verifica che il
+numero di identificativi distinti corrisponda al totale dichiarato per l’anno.
+Se ARERA restituisce più pagine, il Core completa la paginazione con la stessa
+dimensione richiesta e usa i controlli esistenti su conteggio, duplicati e
+cursore. La finestra temporale si applica ai risultati dopo la verifica.
+
+La prova sul sito ufficiale ha restituito 573 atti distinti in una pagina,
+di cui 147 fra il 1º ottobre e il 5 dicembre 2026.

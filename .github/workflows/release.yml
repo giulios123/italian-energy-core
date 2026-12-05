@@ -8,7 +8,7 @@ on:
       tag:
         description: Git tag to build and publish
         required: true
-        default: v0.13.15
+        default: v0.13.16
 
 permissions:
   contents: read

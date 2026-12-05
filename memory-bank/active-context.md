@@ -1,5 +1,13 @@
 # Active context
 
+## Lettura annuale ARERA — 2026-12-05
+
+- L’indice 2026 restituiva l’atto `6-26dicu` nelle pagine 10 e 11.
+  La scansione si interrompeva per il duplicato tra pagine.
+- L’adapter 1.3.0 richiede fino a 1.000 atti per pagina. La prova
+  sul sito ufficiale ha letto 573 atti distinti in una sola risposta.
+  Il Core continua a verificare il totale dichiarato e il cursore.
+
 ## Perimetro della revisione normativa per canale — 2026-12-05
 
 - La beta con Core 0.13.14 mostrava 127 richieste aperte. La scansione
@@ -8,9 +16,9 @@
 - La policy 1.1.0 applica i requisiti di completezza per singola regola.
   I riferimenti Normattiva al TUA, al DPR IVA e ai relativi atti modificanti
   restano in perimetro anche quando provengono da osservazioni conservate.
-- La copertura rimane incompleta in presenza di una scansione incompleta.
-  Il filtro è implementato localmente e richiede una nuova release e
-  l’adozione Platform per essere applicato in beta.
+- Il Core 0.13.15 è stato pubblicato su PyPI e adottato in beta. Dopo la
+  scansione del 5 dicembre la coda contava zero richieste aperte.
+  L’indice ARERA incompleto continuava a bloccare i confronti.
 
 ## Core 0.13.14 pubblicato — 2026-11-23
 

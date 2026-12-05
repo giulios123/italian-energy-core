@@ -478,12 +478,13 @@ def _date_italian_long(value: str) -> date:
 
 
 class AreraActsIndexAdapter:
-    """ARERA acts listing, paginated by year and exact detail links."""
+    """ARERA acts listing, acquired by year with exact detail links."""
 
     channel = RegulatoryRegistryChannel.ARERA_ACTS
     adapter_id = "arera-acts-index"
-    adapter_version = "1.2.0"
+    adapter_version = "1.3.0"
     _base_url = "https://www.arera.it/atti-e-provvedimenti"
+    _page_size = 1000
     _result_count = re.compile(r"Numero pagine:\s*(\d+)\s+per\s+(\d+)\s+risultati", re.I)
     # The official index uses both date-first rows and rows with an opaque
     # category label before the date. The category is retained in the title,
@@ -533,7 +534,7 @@ class AreraActsIndexAdapter:
         return RegistryIndexPage(
             channel=self.channel,
             search_period=search_period,
-            query=f"arera-acts-index-v1:years={','.join(map(str, self._years))}",
+            query=f"arera-acts-index-v2:years={','.join(map(str, self._years))}",
             source_url=response.final_url,
             fetched_at=fetched_at,
             page_number=page_number,
@@ -556,16 +557,16 @@ class AreraActsIndexAdapter:
     def _initialize_years(self, period: DatePeriod) -> None:
         for year in self._years:
             if year not in self._year_totals:
-                response, _ = self._fetch_arera_page(period, year, 1)
-                self._page_cache[(year, 1)] = (response, _)
+                response, records = self._fetch_arera_page(period, year, 1)
                 parser = _parse_html(response)
                 match = self._result_count.search(" ".join(parser.text))
                 if match is None:
                     raise DiscoveryFailure(RegulatoryRolloverReason.PARSER_FAILURE)
                 pages, results = (int(match.group(1)), int(match.group(2)))
-                if pages < 1 or results < len(_):
+                if pages < 1 or results < len(records) or (pages == 1 and results != len(records)):
                     raise DiscoveryFailure(RegulatoryRolloverReason.INCOMPLETE_COVERAGE)
                 self._year_totals[year] = (pages, results)
+                self._page_cache[(year, 1)] = (response, records)
 
     def _fetch_arera_page(
         self, period: DatePeriod, year: int, page_number: int
@@ -575,7 +576,7 @@ class AreraActsIndexAdapter:
                 "ADMCMD_prev": "LIVE",
                 "anno": str(year),
                 "keyword": "",
-                "numelements": "",
+                "numelements": str(self._page_size),
                 "numero": "",
                 "orderby": "",
                 "orderbydir": "",

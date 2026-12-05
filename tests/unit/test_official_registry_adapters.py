@@ -273,6 +273,8 @@ def test_arera_acts_adapter_checks_pagination_and_parses_only_exact_listing_rows
     page = adapter.fetch_page(PERIOD, 1, None)
 
     assert page.complete is True
+    assert len(transport.requests) == 1
+    assert "numelements=1000" in transport.requests[0][0]
     assert page.total_pages == 1
     assert page.records_confined_to_search_period is False
     assert page.records[0].act_id == "343/2026/R/com"
@@ -980,6 +982,16 @@ def test_arera_compact_identifier_rejects_inconsistent_or_unknown_metadata(
     assert error.value.reason == RegulatoryRolloverReason.PARSER_FAILURE
 
 
+def test_arera_single_page_rejects_a_short_count_for_its_year() -> None:
+    body = _compact_arera_index().replace(b"1 per 1 risultati", b"1 per 2 risultati")
+    adapter = AreraActsIndexAdapter(_RouteTransport({"anno=2026": body}))
+
+    with pytest.raises(DiscoveryFailure) as error:
+        adapter.fetch_page(PERIOD, 1, None)
+
+    assert error.value.reason == RegulatoryRolloverReason.INCOMPLETE_COVERAGE
+
+
 def test_arera_compact_identifier_scan_requires_all_pages_before_advancing_cursor() -> None:
     from italian_energy.arera.discovery import scan_regulatory_registry
 
@@ -1002,6 +1014,16 @@ def test_arera_compact_identifier_scan_requires_all_pages_before_advancing_curso
     assert result.next_cursor is not None
     assert result.next_cursor.covered_through == period.end
     assert len(transport.requests) == 2
+    assert all("numelements=1000" in url for url, *_ in transport.requests)
+
+    repeated = scan_regulatory_registry(
+        AreraActsIndexAdapter(_RouteTransport({"pagina=1": first, "pagina=2": first})),
+        period,
+        FETCHED_AT,
+    )
+    assert not repeated.complete
+    assert repeated.next_cursor is None
+    assert repeated.reason_code == RegulatoryRolloverReason.SOURCE_CHANGED_UNEXPECTEDLY
 
     invalid = _compact_arera_index("6-26dicu", "7-26dicu")
     blocked = scan_regulatory_registry(
