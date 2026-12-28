@@ -1391,3 +1391,13 @@ cursore. La finestra temporale si applica ai risultati dopo la verifica.
 
 La prova sul sito ufficiale ha restituito 573 atti distinti in una pagina,
 di cui 147 fra il 1º ottobre e il 5 dicembre 2026.
+
+## 30. Determine DAGR nell’indice ARERA — 2026-12-28
+
+L’indice annuale riporta la determina del 30 novembre 2026 come
+[106/DAGR/2026](https://www.arera.it/atti-e-provvedimenti/dettaglio/106-26-dagr).
+L’adapter 1.4.0 conserva il formato `numero/DAGR/AAAA` come identificativo
+dell’atto e del documento. L’anno deve coincidere con la data di pubblicazione.
+Il collegamento HTTPS sul dominio ARERA deve avere il percorso esatto
+`/atti-e-provvedimenti/dettaglio/numero-AA-dagr` senza query o frammento.
+Una discordanza interrompe la scansione con `parser_failure`.

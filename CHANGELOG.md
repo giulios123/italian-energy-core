@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.13.17] - 2026-12-28
+
+- L’indice ARERA riconosce le determine `numero/DAGR/anno` e verifica
+  la coerenza di data e collegamento ufficiale. La determina `106/DAGR/2026`
+  è acquisita con il suo identificativo integrale.
+
 ## [0.13.16] - 2026-12-05
 
 - L’indice generale ARERA richiede fino a 1.000 voci per pagina per

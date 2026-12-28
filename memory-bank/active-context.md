@@ -1,5 +1,12 @@
 # Active context
 
+## Determine DAGR nell’indice ARERA — 2026-12-28
+
+- La determina `106/DAGR/2026` interrompeva la lettura annuale con
+  `parser_failure`. L’adapter 1.4.0 verifica anno e collegamento ufficiale
+  e conserva l’identificativo completo.
+- Il replay dell’indice 2026 ha letto 645 identificativi distinti su 645.
+
 ## Lettura annuale ARERA — 2026-12-05
 
 - L’indice 2026 restituiva l’atto `6-26dicu` nelle pagine 10 e 11.

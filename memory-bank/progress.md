@@ -1,5 +1,10 @@
 # Progress
 
+## Core 0.13.17 — 2026-12-28
+
+- Spec 014 §30 e regressioni per la determina DAGR, date e link incoerenti
+  e formati sconosciuti. Verificato il conteggio dell’indice ARERA completo.
+
 ## Acquisizione annuale ARERA — 2026-12-05
 
 - Spec 014 §29 aggiornata con la richiesta `numelements=1000` e la

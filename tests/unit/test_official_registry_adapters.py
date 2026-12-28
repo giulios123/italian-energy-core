@@ -944,6 +944,21 @@ def _compact_arera_index(
     ).encode()
 
 
+def test_arera_dagr_determination_preserves_official_id_and_detail_url() -> None:
+    body = _compact_arera_index("106/DAGR/2026", "106-26-dagr", "30/11/2026")
+    adapter = AreraActsIndexAdapter(_RouteTransport({"anno=2026": body}))
+    period = DatePeriod(start=date(2026, 12, 2), end=date(2026, 12, 29))
+
+    page = adapter.fetch_page(period, 1, None)
+
+    assert page.complete
+    assert len(page.records) == page.total_results == 1
+    record = page.records[0]
+    assert record.act_id == record.document_id == "106/DAGR/2026"
+    assert record.published_at == date(2026, 11, 30)
+    assert record.url.endswith("/dettaglio/106-26-dagr")
+
+
 def test_arera_compact_identifier_preserves_exact_official_identity() -> None:
     adapter = AreraActsIndexAdapter(_RouteTransport({"anno=2026": _compact_arera_index()}))
     period = DatePeriod(start=date(2026, 10, 16), end=date(2026, 10, 24))
@@ -959,13 +974,19 @@ def test_arera_compact_identifier_preserves_exact_official_identity() -> None:
     ("identifier", "href", "published"),
     [
         ("5-26dicu", "6-26dicu", "22/10/2026"),
+        ("106/DAGR/2026", "107-26-dagr", "30/11/2026"),
+        ("106/DAGR/2026", "106-25-dagr", "30/11/2026"),
+        ("106/DAGR/2026", "106-26-dagr", "30/11/2025"),
+        ("106/DAGR/2026", "106-26-dagr?view=other", "30/11/2026"),
+        ("106/DAGR/2026-extra", "106-26-dagr", "30/11/2026"),
+        ("106/OTHER/2026", "106-26-other", "30/11/2026"),
         ("5-26dicu", "5-26dicu", "22/10/2025"),
         ("5-26dicu-v2", "5-26dicu-v2", "22/10/2026"),
         ("5-26dicu", "5-26dicu?view=other", "22/10/2026"),
         ("5-26dicu", "5-26dicu#other", "22/10/2026"),
     ],
 )
-def test_arera_compact_identifier_rejects_inconsistent_or_unknown_metadata(
+def test_arera_identifier_rejects_inconsistent_or_unknown_metadata(
     identifier: str,
     href: str,
     published: str,

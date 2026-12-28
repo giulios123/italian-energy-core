@@ -482,7 +482,7 @@ class AreraActsIndexAdapter:
 
     channel = RegulatoryRegistryChannel.ARERA_ACTS
     adapter_id = "arera-acts-index"
-    adapter_version = "1.3.0"
+    adapter_version = "1.4.0"
     _base_url = "https://www.arera.it/atti-e-provvedimenti"
     _page_size = 1000
     _result_count = re.compile(r"Numero pagine:\s*(\d+)\s+per\s+(\d+)\s+risultati", re.I)
@@ -499,6 +499,7 @@ class AreraActsIndexAdapter:
         r"\d+/\d{2}\s*-\s*[A-Z]+(?:-[a-z]+)?)\b"
     )
 
+    _dagr_act_id = re.compile(r"^(?P<id>(?P<number>\d+)/DAGR/(?P<year>\d{4}))(?=\s|$)")
     _compact_act_id = re.compile(r"^(?P<id>\d+-(?P<year>\d{2})[a-z]+)(?=\s|$)")
 
     def __init__(self, transport: OfficialRegistryTransport | None = None) -> None:
@@ -603,18 +604,27 @@ class AreraActsIndexAdapter:
                 raise DiscoveryFailure(RegulatoryRolloverReason.PARSER_FAILURE) from exc
             id_match = self._act_id.match(match.group("rest"))
             compact_match = self._compact_act_id.match(match.group("rest"))
+            dagr_match = self._dagr_act_id.match(match.group("rest"))
             if id_match is not None:
                 act_id = " ".join(id_match.group("id").split())
-            elif compact_match is not None:
-                act_id = compact_match.group("id")
+            elif compact_match is not None or dagr_match is not None:
+                if dagr_match is not None:
+                    act_id = dagr_match.group("id")
+                    year_matches = published_at.year == int(dagr_match.group("year"))
+                    detail_id = f"{dagr_match.group('number')}-{published_at.year % 100:02d}-dagr"
+                else:
+                    assert compact_match is not None
+                    act_id = compact_match.group("id")
+                    year_matches = published_at.year % 100 == int(compact_match.group("year"))
+                    detail_id = act_id
                 detail_url = urlsplit(urljoin(response.final_url, href))
                 if (
-                    detail_url.scheme != "https"
+                    not year_matches
+                    or detail_url.scheme != "https"
                     or detail_url.hostname not in {"arera.it", "www.arera.it"}
-                    or detail_url.path != f"/atti-e-provvedimenti/dettaglio/{act_id}"
+                    or detail_url.path != f"/atti-e-provvedimenti/dettaglio/{detail_id}"
                     or detail_url.query
                     or detail_url.fragment
-                    or published_at.year % 100 != int(compact_match.group("year"))
                 ):
                     raise DiscoveryFailure(RegulatoryRolloverReason.PARSER_FAILURE)
             else:
