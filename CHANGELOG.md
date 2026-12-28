@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.18] - 2026-12-28
+
+- L’indice ARERA riconosce le determine `numero/ufficio/anno` con sigla
+  maiuscola e verifica la corrispondenza tra identificativo, data e link.
+- I formati con ufficio sono configurabili tramite `data/arera/acts-formats.json`
+  o un file esterno selezionato con `arera_acts_formats_path`. La scansione
+  conserva revisione e impronta SHA-256 del file nella versione dell’adapter.
+
 ## [0.13.17] - 2026-12-28
 
 - L’indice ARERA riconosce le determine `numero/DAGR/anno` e verifica

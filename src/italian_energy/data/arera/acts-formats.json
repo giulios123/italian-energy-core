@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "revision": "1.0.0",
+  "formats": [
+    {
+      "identifier": "{number}/{office}/{year}",
+      "detail": "{number}-{short_year}-{office_lower}"
+    },
+    {
+      "identifier": "{number}-{short_year}{office_lower}",
+      "detail": "{number}-{short_year}{office_lower}"
+    }
+  ]
+}

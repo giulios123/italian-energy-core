@@ -1,5 +1,11 @@
 # Active context
 
+## Formati ARERA configurabili — 2026-12-28
+
+- L’adapter 1.5.0 accetta `numero/ufficio/anno` e la forma compatta.
+  La revisione e il digest del file sono associati alla scansione.
+- La prova sull’indice ufficiale 2026 ha letto 645 atti su 645.
+
 ## Determine DAGR nell’indice ARERA — 2026-12-28
 
 - La determina `106/DAGR/2026` interrompeva la lettura annuale con

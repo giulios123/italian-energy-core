@@ -1401,3 +1401,26 @@ dell’atto e del documento. L’anno deve coincidere con la data di pubblicazio
 Il collegamento HTTPS sul dominio ARERA deve avere il percorso esatto
 `/atti-e-provvedimenti/dettaglio/numero-AA-dagr` senza query o frammento.
 Una discordanza interrompe la scansione con `parser_failure`.
+
+## 31. Formati dell’indice ARERA configurabili — 2026-12-28
+
+Il formato `numero/ufficio/AAAA` accetta sigle maiuscole ASCII e conserva
+l’identificativo ufficiale. L’ufficio è un dato identificativo. Il Core
+verifica anno, numero e sigla nel percorso HTTPS ufficiale prima di
+accettare la riga. Restano validi gli identificativi storici del §28.
+
+Il file JSON `data/arera/acts-formats.json` contiene `schema_version` 1,
+una `revision` semantica e una lista di coppie `identifier` e `detail`.
+Ogni identificativo usa una volta ciascuno i campi `{number}`,
+`{office}` o `{office_lower}`, `{year}` o `{short_year}`.
+Sono ammessi separatori `-`, `/` e `.` e la forma compatta anno-ufficio
+senza separatore. Il dettaglio è un solo segmento e usa la sigla minuscola.
+Il file definisce solo le varianti con ufficio e anno. I formati ordinari
+delle delibere restano nel parser storico.
+
+L’operatore può fornire un file esterno al servizio ufficiale. La revisione e
+l’impronta del file sono registrate nella versione dell’adapter. Una
+configurazione invalida interrompe l’inizializzazione. Righe ambigue, link
+non coerenti o formati sconosciuti fermano la scansione senza avanzare il
+cursore. L’attivazione di una revisione richiede una scansione completa
+e la verifica degli identificativi e dei totali sul registro originale.

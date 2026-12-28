@@ -12,6 +12,7 @@ import json
 from collections.abc import Callable
 from datetime import date, datetime
 from enum import StrEnum
+from pathlib import Path
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
@@ -1368,6 +1369,7 @@ def create_official_regulatory_service(
     initial_search_start: date | None = None,
     clock: Callable[[], datetime] | None = None,
     transport_factory: Callable[[], OfficialRegistryTransport] | None = None,
+    arera_acts_formats_path: Path | None = None,
 ) -> RegulatoryRolloverService:
     """Construct the production Core workflow from its persistence port alone.
 
@@ -1384,6 +1386,7 @@ def create_official_regulatory_service(
 
     adapters = default_official_registry_adapters(
         transport_factory=observed_transport,
+        arera_acts_formats_path=arera_acts_formats_path,
     )
     source_port = OfficialRegulatoryDocumentAcquirer(observed_transport())
     return RegulatoryRolloverService(

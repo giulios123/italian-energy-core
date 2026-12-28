@@ -1,5 +1,11 @@
 # Progress
 
+## Core 0.13.18 — 2026-12-28
+
+- Spec 014 §31, file JSON versionato, validazione di identificativo e URL,
+  supporto a file esterni nella factory ufficiale e regressioni per formati
+  sconosciuti, file invalidi e link discordanti.
+
 ## Core 0.13.17 — 2026-12-28
 
 - Spec 014 §30 e regressioni per la determina DAGR, date e link incoerenti

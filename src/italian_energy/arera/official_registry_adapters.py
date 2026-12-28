@@ -17,12 +17,14 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from html.parser import HTMLParser
+from pathlib import Path
 from typing import Protocol
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 from zoneinfo import ZoneInfo
 
 import truststore
 
+from italian_energy.arera.act_formats import AreraActFormats
 from italian_energy.arera.discovery import (
     DiscoveryFailure,
     OfficialRegistryRecord,
@@ -482,7 +484,6 @@ class AreraActsIndexAdapter:
 
     channel = RegulatoryRegistryChannel.ARERA_ACTS
     adapter_id = "arera-acts-index"
-    adapter_version = "1.4.0"
     _base_url = "https://www.arera.it/atti-e-provvedimenti"
     _page_size = 1000
     _result_count = re.compile(r"Numero pagine:\s*(\d+)\s+per\s+(\d+)\s+risultati", re.I)
@@ -499,10 +500,14 @@ class AreraActsIndexAdapter:
         r"\d+/\d{2}\s*-\s*[A-Z]+(?:-[a-z]+)?)\b"
     )
 
-    _dagr_act_id = re.compile(r"^(?P<id>(?P<number>\d+)/DAGR/(?P<year>\d{4}))(?=\s|$)")
-    _compact_act_id = re.compile(r"^(?P<id>\d+-(?P<year>\d{2})[a-z]+)(?=\s|$)")
-
-    def __init__(self, transport: OfficialRegistryTransport | None = None) -> None:
+    def __init__(
+        self,
+        transport: OfficialRegistryTransport | None = None,
+        *,
+        formats_path: Path | None = None,
+    ) -> None:
+        self._formats = AreraActFormats.load(formats_path)
+        self.adapter_version = f"1.5.0+formats.{self._formats.revision}.{self._formats.sha256}"
         self._transport = transport or UrllibOfficialRegistryTransport()
         self._period_key: DatePeriod | None = None
         self._years: tuple[int, ...] = ()
@@ -602,33 +607,16 @@ class AreraActsIndexAdapter:
                 published_at = _date_ddmmyyyy(match.group("date"))
             except ValueError as exc:
                 raise DiscoveryFailure(RegulatoryRolloverReason.PARSER_FAILURE) from exc
-            id_match = self._act_id.match(match.group("rest"))
-            compact_match = self._compact_act_id.match(match.group("rest"))
-            dagr_match = self._dagr_act_id.match(match.group("rest"))
-            if id_match is not None:
-                act_id = " ".join(id_match.group("id").split())
-            elif compact_match is not None or dagr_match is not None:
-                if dagr_match is not None:
-                    act_id = dagr_match.group("id")
-                    year_matches = published_at.year == int(dagr_match.group("year"))
-                    detail_id = f"{dagr_match.group('number')}-{published_at.year % 100:02d}-dagr"
-                else:
-                    assert compact_match is not None
-                    act_id = compact_match.group("id")
-                    year_matches = published_at.year % 100 == int(compact_match.group("year"))
-                    detail_id = act_id
-                detail_url = urlsplit(urljoin(response.final_url, href))
-                if (
-                    not year_matches
-                    or detail_url.scheme != "https"
-                    or detail_url.hostname not in {"arera.it", "www.arera.it"}
-                    or detail_url.path != f"/atti-e-provvedimenti/dettaglio/{detail_id}"
-                    or detail_url.query
-                    or detail_url.fragment
-                ):
+            url = urljoin(response.final_url, href)
+            try:
+                act_id = self._formats.parse(match.group("rest"), published_at, url)
+            except ValueError as exc:
+                raise DiscoveryFailure(RegulatoryRolloverReason.PARSER_FAILURE) from exc
+            if act_id is None:
+                id_match = self._act_id.match(match.group("rest"))
+                if id_match is None:
                     raise DiscoveryFailure(RegulatoryRolloverReason.PARSER_FAILURE)
-            else:
-                raise DiscoveryFailure(RegulatoryRolloverReason.PARSER_FAILURE)
+                act_id = " ".join(id_match.group("id").split())
             records.append(
                 OfficialRegistryRecord(
                     channel=self.channel,
@@ -636,7 +624,7 @@ class AreraActsIndexAdapter:
                     title=label,
                     published_at=published_at,
                     registry_date=published_at,
-                    url=urljoin(response.final_url, href),
+                    url=url,
                     document_id=act_id,
                 )
             )
@@ -1168,6 +1156,7 @@ def default_official_registry_adapters(
     *,
     transport_factory: Callable[[], OfficialRegistryTransport] = UrllibOfficialRegistryTransport,
     source_observer: Callable[[AcquiredOfficialBytes], None] | None = None,
+    arera_acts_formats_path: Path | None = None,
 ) -> tuple[RegistryIndexAdapter, ...]:
     """Construct the five official registry adapters with isolated transports."""
 
@@ -1178,7 +1167,7 @@ def default_official_registry_adapters(
         return transport
 
     return (
-        AreraActsIndexAdapter(new_transport()),
+        AreraActsIndexAdapter(new_transport(), formats_path=arera_acts_formats_path),
         AreraTariffIndexAdapter(new_transport()),
         AdmExciseIndexAdapter(new_transport()),
         GazzettaSerieGeneraleIndexAdapter(new_transport()),

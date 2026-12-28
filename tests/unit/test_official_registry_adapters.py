@@ -959,6 +959,99 @@ def test_arera_dagr_determination_preserves_official_id_and_detail_url() -> None
     assert record.url.endswith("/dettaglio/106-26-dagr")
 
 
+@pytest.mark.parametrize("office", ["DAGR", "OTHER", "DIME", "XYZ"])
+def test_arera_acts_accepts_a_new_office_with_its_matching_detail(office: str) -> None:
+    identifier = f"106/{office}/2026"
+    body = _compact_arera_index(identifier, f"106-26-{office.lower()}", "30/11/2026")
+    page = AreraActsIndexAdapter(_RouteTransport({"anno=2026": body})).fetch_page(PERIOD, 1, None)
+    assert page.records[0].act_id == page.records[0].document_id == identifier
+
+
+def test_arera_acts_use_a_versioned_external_format_in_the_official_factory(tmp_path: Path) -> None:
+    path = tmp_path / "formats.json"
+    config = {
+        "schema_version": 1,
+        "revision": "2.1.0",
+        "formats": [
+            {
+                "identifier": "{number}.{office}.{year}",
+                "detail": "{number}-{short_year}-{office_lower}",
+            }
+        ],
+    }
+    path.write_text(json.dumps(config))
+    body = _compact_arera_index("33.DIME.2026", "33-26-dime")
+    adapters = default_official_registry_adapters(
+        transport_factory=lambda: _RouteTransport({"anno=2026": body}),
+        arera_acts_formats_path=path,
+    )
+    adapter = adapters[0]
+    assert adapter.fetch_page(PERIOD, 1, None).records[0].act_id == "33.DIME.2026"
+    assert "2.1.0" in adapter.adapter_version
+    assert sha256(path.read_bytes()).hexdigest() in adapter.adapter_version
+    with pytest.raises(DiscoveryFailure):
+        AreraActsIndexAdapter(_RouteTransport({"anno=2026": body})).fetch_page(PERIOD, 1, None)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"schema_version": 2},
+        {"revision": "latest"},
+        {"formats": []},
+        {"formats": [{"identifier": ".*", "detail": "{number}-{short_year}-{office_lower}"}]},
+        {"formats": [{"identifier": "{number}/{office}/{year}", "detail": "../{number}"}]},
+        {"formats": [{"identifier": "{number}/{office}/{year}", "detail": "{number}-{year}"}]},
+        {"extra": True},
+    ],
+)
+def test_arera_acts_reject_invalid_configuration(tmp_path: Path, change: dict[str, object]) -> None:
+    path = tmp_path / "formats.json"
+    config = {
+        "schema_version": 1,
+        "revision": "1.0.0",
+        "formats": [
+            {
+                "identifier": "{number}/{office}/{year}",
+                "detail": "{number}-{short_year}-{office_lower}",
+            }
+        ],
+    }
+    path.write_text(json.dumps(config | change))
+    with pytest.raises(ValueError):
+        AreraActsIndexAdapter(formats_path=path)
+
+
+def test_arera_external_formats_require_a_readable_bounded_file(tmp_path: Path) -> None:
+    path = tmp_path / "formats.json"
+    with pytest.raises(FileNotFoundError):
+        AreraActsIndexAdapter(formats_path=path)
+    path.write_bytes(b" " * 16385)
+    with pytest.raises(ValueError, match="16 KiB"):
+        AreraActsIndexAdapter(formats_path=path)
+
+
+def test_arera_external_formats_reject_duplicate_templates(tmp_path: Path) -> None:
+    path = tmp_path / "formats.json"
+    rule = {
+        "identifier": "{number}/{office}/{year}",
+        "detail": "{number}-{short_year}-{office_lower}",
+    }
+    path.write_text(json.dumps({"schema_version": 1, "revision": "1.0.0", "formats": [rule, rule]}))
+    with pytest.raises(ValueError, match="duplicate"):
+        AreraActsIndexAdapter(formats_path=path)
+
+
+def test_arera_formats_reject_unofficial_host_and_wrong_scheme() -> None:
+    for url in ("https://other.invalid", "http://www.arera.it", "https://www.arera.it:8443"):
+        body = _compact_arera_index("33/DIME/2026", "33-26-dime").replace(
+            b"href='/atti", f"href='{url}/atti".encode()
+        )
+        with pytest.raises(DiscoveryFailure) as error:
+            AreraActsIndexAdapter(_RouteTransport({"anno=2026": body})).fetch_page(PERIOD, 1, None)
+        assert error.value.reason == RegulatoryRolloverReason.PARSER_FAILURE
+
+
 def test_arera_compact_identifier_preserves_exact_official_identity() -> None:
     adapter = AreraActsIndexAdapter(_RouteTransport({"anno=2026": _compact_arera_index()}))
     period = DatePeriod(start=date(2026, 10, 16), end=date(2026, 10, 24))
@@ -979,7 +1072,10 @@ def test_arera_compact_identifier_preserves_exact_official_identity() -> None:
         ("106/DAGR/2026", "106-26-dagr", "30/11/2025"),
         ("106/DAGR/2026", "106-26-dagr?view=other", "30/11/2026"),
         ("106/DAGR/2026-extra", "106-26-dagr", "30/11/2026"),
-        ("106/OTHER/2026", "106-26-other", "30/11/2026"),
+        ("106/OTHER/2026", "106-26-dagr", "30/11/2026"),
+        ("106/other/2026", "106-26-other", "30/11/2026"),
+        ("106/OTHER/2026", "106-26-other#fragment", "30/11/2026"),
+        ("106/OTHER/2026", "106-26-other?view=1", "30/11/2026"),
         ("5-26dicu", "5-26dicu", "22/10/2025"),
         ("5-26dicu-v2", "5-26dicu-v2", "22/10/2026"),
         ("5-26dicu", "5-26dicu?view=other", "22/10/2026"),

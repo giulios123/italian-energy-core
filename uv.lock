@@ -260,7 +260,7 @@ wheels = [
 
 [[package]]
 name = "italian-energy"
-version = "0.13.17"
+version = "0.13.18"
 source = { editable = "." }
 dependencies = [
     { name = "defusedxml" },
